@@ -1,8 +1,11 @@
 import { useState } from 'react'
 
 /** Classe da faixa de plataforma (cores das caixas reais). */
-export const familia = (p = '') =>
-  p.startsWith('Switch') ? 'nintendo' : p.startsWith('PS') ? 'playstation' : p.startsWith('Xbox') ? 'xbox' : 'outra'
+// sem plataforma vem null do banco (não undefined): o "= ''" sozinho não cobria e a aba Revisar quebrava
+export const familia = (plataforma) => {
+  const p = plataforma || ''
+  return p.startsWith('Switch') ? 'nintendo' : p.startsWith('PS') ? 'playstation' : p.startsWith('Xbox') ? 'xbox' : 'outra'
+}
 
 /** Capa do jogo. Sem imagem, desenha uma caixa com a faixa da plataforma e o nome. */
 export default function Capa({ src, nome, plataforma, className = '' }) {
