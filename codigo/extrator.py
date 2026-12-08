@@ -349,6 +349,10 @@ def extrair(texto: str, plataforma_padrao: Optional[str] = None) -> Optional[Ofe
         return None
 
     plataforma = detectar_plataforma(titulo) or plataforma_padrao
+    # DualSense é sempre de PS5, mesmo que o anúncio não diga ("... + Cabo USB para PC")
+    dualsense = bool(re.search(r"dual\s?sense", titulo, re.I))
+    if dualsense:
+        plataforma = "PS5"
     # Jogo sem a tag [Mídia Física] só vale com a plataforma escrita (evita avisos e produtos soltos).
     # Acessório e console não precisam: "Headset HyperX Cloud" não diz plataforma.
     if tipo == "jogo" and not marcado_fisico and not detectar_plataforma(titulo):
@@ -396,7 +400,7 @@ def extrair(texto: str, plataforma_padrao: Optional[str] = None) -> Optional[Ofe
         prevenda=prevenda,
         link=link,
         tipo=tipo,
-        plataforma_escrita=bool(detectar_plataforma(titulo)),
+        plataforma_escrita=bool(detectar_plataforma(titulo)) or dualsense,
     )
 
 

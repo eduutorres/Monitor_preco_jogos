@@ -94,7 +94,22 @@ CLASSES = [
     ("God of War Ragnarök", "jogo"),
 ]
 
+# DualSense é sempre PS5, mesmo sem o console escrito ou em canal que assume outro console
+PLATAFORMA = [
+    ("""[AMAZON] Controle sem fio PlayStation DualSense™ – Midnight Black + Cabo USB para PC
+Por: R$ 379,00""", None, "PS5"),
+    ("""Controle Dual Sense Cosmic Red via Amazon
+Por R$ 305,00""", "Switch", "PS5"),
+    ("""[SHOPEE] Controle DualSense Edge Sem Fio - Branco
+Por: R$ 908,65 no Pix""", None, "PS5"),
+]
+
 erros = 0
+for texto, padrao, esperado in PLATAFORMA:
+    o = extrair(texto, padrao)
+    obtido = o.plataforma if o else None
+    erros += obtido != esperado
+    print(("✅" if obtido == esperado else "❌"), f"plataforma {obtido} (esperado {esperado}):", texto.splitlines()[0][:60])
 for texto, esperado in PRECOS:
     o = extrair(texto)
     obtido = round(o.preco, 2) if o else None
