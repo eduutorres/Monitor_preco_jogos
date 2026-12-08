@@ -70,6 +70,26 @@ CLASSES = [
     ("Jogos Mortal Kombat em oferta", "descartar"),
     ("Tampas do console PlayStation 5 Slim - Coleção Hyperpop", "acessorio"),
     ("Cartão Samsung microSD 256GB Express para Nintendo Switch 2", "acessorio"),
+    # consoles que escapavam (dez/2026)
+    ("Console Sony PlayStation 5, SSD 825GB + 2 Jogos", "descartar"),
+    ("Console Sony PlayStation 5 SSD 825GB + 2 Jogos - Edição Digital", "descartar"),
+    ("PlayStation 5 Edição Digital 825GB 1 Controle Branco Sony", "descartar"),
+    ("Playstation 5 Slim Disk 1tb 1 Controle Branco Sony", "descartar"),
+    ("Bundle Nintendo Switch 2 – Nintendo Switch Sports Resort NACIONAL", "descartar"),
+    # cartas (TCG) e peça de PC
+    ("Pokémon TCG: Mega Evolution", "descartar"),
+    ("Pokémon TCG: 30th Celebration", "descartar"),
+    ("Pokémon Delta Reign Booster Bundle Clássica", "descartar"),
+    ("Ssd M.2 500gb Wd Green Sn350 2280 Nvme Pcie Gen 3.0", "descartar"),
+    ("Sandisk Portátil SSD Disco Externo 1TB USB-C USB 3.2 PRETO", "descartar"),
+    # continuam: acessórios que citam o console e jogo com cartas de brinde
+    ("Leitor de Disco Para Playstation 5 Slim ou PS5 Pro", "acessorio"),
+    ("Tampas do console PS5 Slim", "acessorio"),
+    ("Cartão Samsung microSD 256GB Express para Nintendo Switch 2", "acessorio"),
+    ("Controle Nitro Deck para Switch 1 modo portátil", "acessorio"),
+    ("The Legend of Zelda: Ocarina of Time + 4 Cartas Foil Exclusivas", "jogo"),
+    ("Bundle Marvel's Spider-Man 2 + Miles Morales", "bundle"),
+    ("Pokémon Legends Z-A", "jogo"),
     ("Jogos Vorazes", "jogo"),                      # não confunde com post de promoção
     ("God of War Ragnarök", "jogo"),
 ]

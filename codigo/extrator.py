@@ -59,10 +59,20 @@ CONSOLE = re.compile(
     re.I,
 )
 # console que a regra de acessório pegaria antes ("PlayStation 5 Pro SSD 2TB", "Bundle Console Switch 2 + Cartão microSD")
+# "Console Sony PlayStation 5, SSD 825GB + 2 Jogos", "PlayStation 5 Edição Digital 825GB 1 Controle Branco",
+# "Playstation 5 Slim Disk 1tb 1 Controle", "Bundle Nintendo Switch 2 – Nintendo Switch Sports"
 CONSOLE_ANTES = re.compile(
-    r"^\s*(\[[^\]]*\]\s*)?(bundle\s+)?console\s+(nintendo|playstation|ps\s?5|switch)|"
-    r"^\s*(\[[^\]]*\]\s*)?(console\s+)?(playstation\s*5|ps\s?5)(\s+(pro|slim|digital))?\s+(ssd\s+)?\d+\s?(gb|tb)\b",
+    r"^\s*(\[[^\]]*\]\s*)?(bundle\s+)?console\s+((sony|nintendo)\s+)?(nintendo|playstation|ps\s?5|switch)|"
+    r"^\s*(\[[^\]]*\]\s*)?(console\s+)?((sony|nintendo)\s+)?(playstation\s*5|ps\s?5)"
+    r"(\s+(pro|slim|digital|edi[cç][aã]o digital|disk|disco|com leitor))*\s*,?\s+(ssd\s+)?\d+\s?(gb|tb)\b|"
+    r"^\s*(\[[^\]]*\]\s*)?bundle\s+(console\s+)?(nintendo\s+)?switch(\s*2)?\s*[-–—:+]",
     re.I)
+# cartas colecionáveis (Pokémon TCG etc.) não são jogos de videogame
+TCG = re.compile(
+    r"\btcg\b|trading card|card game|\bbooster\b|elite trainer|treinador avan[cç]ado|cartas colecion[aá]veis|"
+    r"\bbaralho\b|\bdeck de (batalha|cartas)\b|\bcole[cç][aã]o premium\b.*pok[eé]mon", re.I)
+# peça de computador (sem console): "SSD M.2 500GB NVMe", "SSD Disco Externo 1TB USB-C"
+PECA_PC = re.compile(r"\bnvme\b|\bm\.2\b|\bssd\s+(port[aá]til\s+)?disco externo|disco externo|\bpcie\b", re.I)
 # post de várias ofertas ("Franquia God of War", "Games Pokémon em promo", "Promoção jogos PS5 no Mercado Livre")
 PROMO_GENERICA = re.compile(
     r"^\s*(\[[^\]]*\]\s*)?(franquia|games|promo[cç][aã]o( de)?( muitos)? jogos|sele[cç][aã]o de jogos)\b|"
@@ -85,7 +95,8 @@ def classificar(titulo: str) -> str:
     # "Switch™ 2", "Switch V2", "Switch 2 – Sports": tira os símbolos e padroniza antes de comparar
     titulo = re.sub(r"[™®©]", "", titulo).replace("–", "-").replace("—", "-")
     titulo = re.sub(r"(?i)\bswitch\s*v2\b", "Switch", titulo)
-    if DESCARTAR.search(titulo) or PROMO_GENERICA.search(titulo) or CONSOLE_ANTES.search(titulo):
+    if (DESCARTAR.search(titulo) or PROMO_GENERICA.search(titulo) or CONSOLE_ANTES.search(titulo)
+            or TCG.search(titulo) or PECA_PC.search(titulo)):
         return "descartar"
     if ACESSORIO.search(titulo):
         return "acessorio"
