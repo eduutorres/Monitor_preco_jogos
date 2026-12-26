@@ -713,6 +713,8 @@ class Handler(BaseHTTPRequestHandler):
                                                        q.get("marca", "")))
                 if url.path == "/api/revisao":
                     return self._json(revisao(db))
+                if url.path == "/api/bloqueados":
+                    return self._json([dict(b) for b in banco.listar_bloqueados(db)])
                 if url.path == "/api/saude":
                     return self._json(saude(db))
                 if url.path == "/api/desejos":
@@ -730,6 +732,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(mover_ofertas(db, dados.get("ids") or [], dados))
             except LookupError as e:
                 return self._json({"erro": str(e)}, 404)
+            finally:
+                db.close()
+        if self.path == "/api/bloqueados/liberar":     # {"nome", "plataforma"}: ofertas novas voltam a aparecer
+            dados = self._corpo()
+            db = banco.conectar(DB_PATH)
+            try:
+                banco.desbloquear(db, str(dados.get("nome") or ""), dados.get("plataforma") or None)
+                return self._json([dict(b) for b in banco.listar_bloqueados(db)])
             finally:
                 db.close()
         if self.path == "/api/revisao/ok":             # "São diferentes" / "Está certo assim"
@@ -815,15 +825,17 @@ class Handler(BaseHTTPRequestHandler):
         j = re.fullmatch(r"/api/jogos/(\d+)", self.path)
         if j:
             # só com confirmação explícita no corpo: um DELETE solto (ou repetido) não apaga nada
-            if self._corpo().get("confirmar") is not True:
+            corpo = self._corpo()
+            if corpo.get("confirmar") is not True:
                 return self._json({"erro": "Confirme a exclusão."}, 400)
+            lembrar = corpo.get("lembrar") is True         # não deixar ofertas novas dele voltarem
             db = banco.conectar(DB_PATH)
             try:
                 deku.preparar(db)
                 jogo = db.execute("SELECT nome, plataforma FROM jogos WHERE id=?", (int(j.group(1)),)).fetchone()
                 if not jogo:
                     return self._json({"erro": "Jogo não encontrado"}, 404)
-                n = banco.excluir_jogo(db, int(j.group(1)))
+                n = banco.excluir_jogo(db, int(j.group(1)), lembrar)
                 capas.apagar_capas(PASTA_CAPAS, int(j.group(1)))
                 log.info(f"🗑 Excluído no painel: {jogo['nome']} [{jogo['plataforma']}] e {n} ofertas")
                 return self._json({"excluido": int(j.group(1)), "ofertas": n})

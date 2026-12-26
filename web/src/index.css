@@ -902,3 +902,11 @@ button.cupom.copiado .cupom-rotulo { color: var(--bom); font-weight: 700; }
 .g-legenda-linha { width: 18px; height: 3px; border-radius: 2px; background: var(--tinta); }
 .g-legenda-faixa { width: 18px; height: 10px; border-radius: 2px; background: var(--tinta-3); opacity: 0.35; }
 .g-legenda-mediana { width: 18px; border-top: 2px dashed var(--tinta-3); }
+
+/* excluir: lembrar do item + lista dos excluídos */
+.excluir-lembrar { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; cursor: pointer; }
+.excluir-lembrar input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: #1f5eff; }
+.excluidos { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--linha); }
+.excluidos summary { cursor: pointer; font-weight: 750; padding: 6px 0; }
+.excluido-nome { min-width: 0; overflow-wrap: anywhere; }
+.excluido-nome small { color: var(--tinta-3); margin-left: 6px; }

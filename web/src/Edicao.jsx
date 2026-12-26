@@ -318,13 +318,14 @@ function Recorte({ src, nome, sel, aoSelecionar }) {
 export function ExcluirJogo({ jogo, aoExcluir, aoCancelar }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
+  const [lembrar, setLembrar] = useState(true)
   const cancelar = useRef(null)
   useEffect(() => { cancelar.current?.focus() }, [])
 
   const excluir = async () => {
     setOcupado(true); setErro('')
     try {
-      await api(`/jogos/${jogo.id}`, { method: 'DELETE', body: { confirmar: true } })
+      await api(`/jogos/${jogo.id}`, { method: 'DELETE', body: { confirmar: true, lembrar } })
       aoExcluir()
     } catch (err) { setErro(err.message); setOcupado(false) }
   }
@@ -335,9 +336,15 @@ export function ExcluirJogo({ jogo, aoExcluir, aoCancelar }) {
       <h3 id="excluir-titulo" className="editor-titulo">Excluir “{jogo.nome}” ({jogo.plataforma || 'sem console'})?</h3>
       <p id="excluir-texto" className="editor-nota">
         O jogo e {ofertas} dele saem do monitor de vez, junto com a capa e o preço digital. <strong>Não dá para desfazer.</strong>
-        {' '}Se só uma oferta está errada, use “Mover” na tabela em vez de excluir. Ofertas novas que chegarem depois
-        voltam a aparecer normalmente.
+        {' '}Se só uma oferta está errada, use “Mover” na tabela em vez de excluir.
       </p>
+      <label className="excluir-lembrar">
+        <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} />
+        <span>
+          <strong>Não mostrar mais este item.</strong> Ofertas novas dele serão ignoradas. Para liberar depois, veja
+          “Excluídos” na aba Revisar.
+        </span>
+      </label>
       {erro && <p className="aviso-erro" role="alert">{erro}</p>}
       <div className="editor-acoes">
         <button className="botao perigo" type="button" onClick={excluir} disabled={ocupado}>

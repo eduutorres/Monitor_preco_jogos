@@ -68,6 +68,9 @@ CREATE TABLE IF NOT EXISTS registro_erros (            -- últimos avisos/erros 
 CREATE TABLE IF NOT EXISTS revisao_ok (                -- itens da fila de revisão que você dispensou
     chave TEXT PRIMARY KEY, data TEXT
 );
+CREATE TABLE IF NOT EXISTS bloqueados (                -- produtos excluídos no painel: ofertas novas deles não voltam
+    chave TEXT PRIMARY KEY, nome TEXT NOT NULL, plataforma TEXT, tipo TEXT, data TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_ofertas_jogo ON ofertas(jogo_id, data);
 CREATE INDEX IF NOT EXISTS idx_alertas ON alertas(jogo_id, data);
 """
@@ -127,9 +130,9 @@ def jogo_do_apelido(db, nome: str, plataforma: Optional[str]) -> Optional[int]:
     return r[0] if r else None
 
 
-def obter_ou_criar_jogo(db, oferta: Oferta) -> int:
+def achar_jogo_da_oferta(db, oferta: Oferta) -> Optional[int]:
     """
-    Acha o jogo já cadastrado (mesmo nome pelas regras do semelhanca.py, mesma plataforma) ou cria um novo.
+    Acha o jogo já cadastrado (mesmo nome pelas regras do semelhanca.py, mesma plataforma).
     Mensagem que não diz o console no canal da Nintendo: se o jogo só existe no Switch 2 com o nome igual,
     é ele ("Puyo Puyo Tetris 2S" não é do Switch só porque o canal assume Switch).
     """
@@ -147,6 +150,13 @@ def obter_ou_criar_jogo(db, oferta: Oferta) -> int:
         for c in db.execute("SELECT id, nome, tipo FROM jogos WHERE plataforma = 'Switch 2'"):
             if set(palavras(c["nome"])) == set(palavras(oferta.jogo)):
                 return c["id"]
+    return None
+
+
+def obter_ou_criar_jogo(db, oferta: Oferta) -> int:
+    achado = achar_jogo_da_oferta(db, oferta)
+    if achado:
+        return achado
     cur = db.execute("INSERT INTO jogos (nome, chave, plataforma, tipo) VALUES (?, ?, ?, ?)",
                      (oferta.jogo, oferta.chave, oferta.plataforma, getattr(oferta, "tipo", "jogo")))
     db.commit()
@@ -197,8 +207,51 @@ def juntar_jogos(db, origem: int, destino: int):
     apagar_jogo(db, origem)
 
 
-def excluir_jogo(db, jogo_id: int) -> int:
-    """Exclui o jogo e TODAS as ofertas dele (pedido no painel). Retorna quantas ofertas foram junto."""
+# ---------------------------------------------------------------- excluídos que não voltam
+def bloquear(db, nome: str, plataforma: Optional[str], tipo: str = "jogo", chaves=()):
+    """Guarda o produto excluído (e os apelidos dele). Ofertas novas do mesmo produto são ignoradas."""
+    for chave in {_chave_apelido(nome, plataforma), *chaves} - {None}:
+        db.execute("INSERT OR REPLACE INTO bloqueados (chave, nome, plataforma, tipo, data) VALUES (?, ?, ?, ?, ?)",
+                   (chave, nome, plataforma, tipo, agora()))
+    db.commit()
+
+
+def produto_bloqueado(db, oferta: Oferta) -> Optional[str]:
+    """
+    Nome do produto excluído que esta oferta é, ou None. Se o jogo ainda existe no painel (ex.: você
+    excluiu só uma cópia repetida), a oferta vai para ele e nada é bloqueado.
+    """
+    chave = _chave_apelido(oferta.jogo, oferta.plataforma)
+    acessorio = getattr(oferta, "tipo", "jogo") == "acessorio"
+    for b in db.execute("SELECT * FROM bloqueados WHERE plataforma IS ? OR chave = ?", (oferta.plataforma, chave)):
+        if b["chave"] == chave or mesmo_jogo(oferta.jogo, b["nome"], acessorio=acessorio or b["tipo"] == "acessorio"):
+            return None if achar_jogo_da_oferta(db, oferta) else b["nome"]
+    return None
+
+
+def listar_bloqueados(db):
+    return db.execute("""SELECT nome, plataforma, tipo, MAX(data) data FROM bloqueados
+                         GROUP BY nome, plataforma ORDER BY data DESC, nome""").fetchall()
+
+
+def desbloquear(db, nome: str, plataforma: Optional[str]) -> int:
+    n = db.execute("DELETE FROM bloqueados WHERE nome=? AND plataforma IS ?", (nome, plataforma)).rowcount
+    db.commit()
+    return n
+
+
+def ignorar_mensagem(db, canal_id: int, msg_id: int):
+    db.execute("INSERT OR IGNORE INTO mensagens_excluidas (canal_id, msg_id) VALUES (?, ?)", (canal_id, msg_id))
+    db.commit()
+
+
+def excluir_jogo(db, jogo_id: int, lembrar: bool = False) -> int:
+    """Exclui o jogo e TODAS as ofertas dele (pedido no painel). Retorna quantas ofertas foram junto.
+    Com `lembrar`, ofertas novas do mesmo produto também não voltam."""
+    j = db.execute("SELECT nome, plataforma, tipo FROM jogos WHERE id=?", (jogo_id,)).fetchone()
+    if lembrar and j:
+        apelidos = [r[0] for r in db.execute("SELECT chave FROM apelidos WHERE jogo_id=?", (jogo_id,))]
+        bloquear(db, j["nome"], j["plataforma"], j["tipo"] or "jogo", apelidos)
     db.execute("""INSERT OR IGNORE INTO mensagens_excluidas (canal_id, msg_id)
                   SELECT canal_id, msg_id FROM ofertas WHERE jogo_id=? AND msg_id IS NOT NULL""", (jogo_id,))
     n = db.execute("DELETE FROM ofertas WHERE jogo_id=?", (jogo_id,)).rowcount

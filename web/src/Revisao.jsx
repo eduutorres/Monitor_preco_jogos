@@ -23,6 +23,16 @@ export default function Revisao({ versao, abrir, aoMudar }) {
       aoMudar()
     } catch (err) { setErro(err.message) } finally { setOcupado(null) }
   }
+  const [excluidos, setExcluidos] = useState([])
+  useEffect(() => { api('/bloqueados').then(setExcluidos).catch(() => setExcluidos([])) }, [versao])
+  const liberar = async (b) => {
+    setErro('')
+    try {
+      setExcluidos(await api('/bloqueados/liberar', { method: 'POST', body: { nome: b.nome, plataforma: b.plataforma } }))
+      setAviso(`“${b.nome}” volta a aparecer quando chegar uma oferta nova.`)
+    } catch (err) { setErro(err.message) }
+  }
+
   const dispensar = (chave, texto) =>
     fazer(chave, () => api('/revisao/ok', { method: 'POST', body: { chave } }), texto)
   const juntar = (par, fica, sai) =>
@@ -159,6 +169,21 @@ export default function Revisao({ versao, abrir, aoMudar }) {
             ))}
           </ul>
         </section>
+      )}
+
+      {excluidos.length > 0 && (
+        <details className="excluidos">
+          <summary>Excluídos que não voltam <span className="titulo-num">{excluidos.length}</span></summary>
+          <p className="editor-nota">Ofertas novas destes itens são ignoradas. Libere se excluiu algum por engano.</p>
+          <ul className="revisao-lista">
+            {excluidos.map((b) => (
+              <li key={`${b.nome}|${b.plataforma}`} className="revisao-item">
+                <span className="excluido-nome">{b.nome} <small>{b.plataforma || 'sem plataforma'}</small></span>
+                <button className="botao discreto" onClick={() => liberar(b)}>Liberar</button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   )

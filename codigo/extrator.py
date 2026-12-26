@@ -67,6 +67,24 @@ CONSOLE_ANTES = re.compile(
     r"(\s+(pro|slim|digital|edi[cç][aã]o digital|disk|disco|com leitor))*\s*,?\s+(ssd\s+)?\d+\s?(gb|tb)\b|"
     r"^\s*(\[[^\]]*\]\s*)?bundle\s+(console\s+)?(nintendo\s+)?switch(\s*2)?\s*[-–—:+]",
     re.I)
+# "CORRE: Nintendo Switch 2", "VOLTOU CUPOM Controle...", "APENAS 3: ...": chamada do canal, não é o nome
+CHAMADA = re.compile(
+    r"^\s*(?:(?:CORRE+|VOLTOU(?: CUPOM)?|APENAS \d+|APROVEITEM?|LAN[CÇ]AMENTO|CAIU(?: MAIS)?|[UÚ]LTIMAS UNIDADES)\b\s*[:!\-–]*"
+    r"|(?i:corre+|voltou|apenas \d+|aproveitem?|lan[cç]amento|caiu)\s*[:!]+)\s*(?=\S)")
+_APARELHO = r"(?:console\s+)?(?:(?:sony|nintendo)\s+)?(?:switch\s*2|playstation\s*5|ps\s?5)"
+# título que É o aparelho, com cor/edição/jogo junto: "Nintendo Switch 2 Ed. Limitada 40 anos de Zelda"
+CONSOLE_EDICAO = re.compile(
+    r"^\s*(\[[^\]]*\]\s*)?" + _APARELHO + r"\s*(\+|(pelado|nacional|ed\.|edi[cç][aã]o|limited|preto|branco|slim|pro\b(?! controller)|"
+    r"the legend of zelda 40(th)?|ea sports)(?!\w))|"
+    r"\bbundle\s+" + _APARELHO + r"\s+com\s+(disco|leitor)|\bconsole port[aá]til\b|\blegion go\b|\brog (xbox )?ally\b|"
+    r"^\s*(steam deck)\b|\b(op[cç][oõ]es|ofertas) de\s+" + _APARELHO + r"|\bo\s+(ps\s?5|playstation\s*5|switch\s*2)\s*[,!]", re.I)
+# nada a ver com videogame: power bank, câmera, suporte de monitor
+SEM_RELACAO = re.compile(
+    r"\bpower ?bank\b|\bgo ?pro\b|\bsuporte articulado\b|\bbateria\b.*\b(port[aá]til|\d+\s?mah)|"
+    r"\bcarregador port[aá]til\b|\b\d{4,}\s?mah\b", re.I)
+SO_PC_CELULAR = re.compile(r"\b(android|androide|ios|iphone|tablets?|pc)\b", re.I)
+PRECO_MIN_CONSOLE = 1500          # título que começa com o nome do aparelho e custa isso: é o console
+
 # cartas colecionáveis (Pokémon TCG etc.) não são jogos de videogame
 TCG = re.compile(
     r"\btcg\b|trading card|card game|\bbooster\b|elite trainer|treinador avan[cç]ado|cartas colecion[aá]veis|"
@@ -96,7 +114,8 @@ def classificar(titulo: str) -> str:
     titulo = re.sub(r"[™®©]", "", titulo).replace("–", "-").replace("—", "-")
     titulo = re.sub(r"(?i)\bswitch\s*v2\b", "Switch", titulo)
     if (DESCARTAR.search(titulo) or PROMO_GENERICA.search(titulo) or CONSOLE_ANTES.search(titulo)
-            or TCG.search(titulo) or PECA_PC.search(titulo)):
+            or TCG.search(titulo) or PECA_PC.search(titulo) or SEM_RELACAO.search(titulo)
+            or (CONSOLE_EDICAO.search(titulo) and not ACESSORIO.search(titulo))):
         return "descartar"
     if ACESSORIO.search(titulo):
         return "acessorio"
@@ -340,6 +359,7 @@ def extrair(texto: str, plataforma_padrao: Optional[str] = None) -> Optional[Ofe
 
     if not titulo:
         return None
+    titulo = CHAMADA.sub("", titulo)
     tipo = classificar(titulo)
     if tipo == "descartar":
         return None
@@ -353,6 +373,11 @@ def extrair(texto: str, plataforma_padrao: Optional[str] = None) -> Optional[Ofe
     dualsense = bool(re.search(r"dual\s?sense", titulo, re.I))
     if dualsense:
         plataforma = "PS5"
+    if preco >= PRECO_MIN_CONSOLE and re.match(r"\s*(\[[^\]]*\]\s*)?(bundle\s+)?" + _APARELHO + r"\b", titulo, re.I):
+        return None
+    # controle só de PC/celular, sem nenhum console no nome
+    if tipo == "acessorio" and not plataforma and SO_PC_CELULAR.search(titulo):
+        return None
     # Jogo sem a tag [Mídia Física] só vale com a plataforma escrita (evita avisos e produtos soltos).
     # Acessório e console não precisam: "Headset HyperX Cloud" não diz plataforma.
     if tipo == "jogo" and not marcado_fisico and not detectar_plataforma(titulo):

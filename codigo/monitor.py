@@ -101,6 +101,11 @@ async def processar(msg, alertar: bool = True):
         return
     if banco.mensagem_excluida(db, msg.chat_id, msg.id):
         return  # você excluiu essa oferta no painel; a edição da mensagem não a traz de volta
+    bloqueado = banco.produto_bloqueado(db, oferta)
+    if bloqueado:
+        banco.ignorar_mensagem(db, msg.chat_id, msg.id)   # a revisão dos canais não precisa olhar de novo
+        log.info(f"🚫 Ignorado (você excluiu no painel): {oferta.jogo} [{oferta.plataforma}]")
+        return
 
     await guardar_capa(msg, oferta, canal_cfg)
 

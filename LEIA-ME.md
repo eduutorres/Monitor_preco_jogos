@@ -113,6 +113,11 @@ O que o monitor não resolveu sozinho:
   nele (e o nome do outro passa a cair no lugar certo); "São diferentes" tira o par da fila.
 - **Sem plataforma** e **Sem capa:** abra e corrija, ou dispense se estiver certo assim.
 
+### Excluir e não voltar
+Ao excluir um jogo, a opção **Não mostrar mais este item** (já vem marcada) faz o monitor ignorar as ofertas
+novas dele no mesmo console. A lista fica no fim da aba Revisar, em "Excluídos que não voltam"; **Liberar**
+desfaz. Se você excluir só uma cópia repetida, o jogo que ficou continua recebendo as ofertas.
+
 ### Cupom
 Clique no código do cupom (nas ofertas ou na tabela do jogo) e ele é copiado.
 
